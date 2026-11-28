@@ -1,0 +1,7 @@
+scenario,MSE OLS,MSE QR0.5,MAE OLS,MAE QR0.5,coverage,width,crossing
+homoscedastic,7.811,7.774,2.251,2.242,0.787,7.304,0.0
+heteroscedastic,17.427,17.652,3.098,3.073,0.783,9.87,0.0
+skewed,8.826,8.785,2.237,2.231,0.817,7.355,0.0
+heteroscedastic + 5% outliers,43.576,17.466,5.508,3.074,0.828,10.899,0.0
+heteroscedastic + 10% outliers,123.61,17.508,10.272,3.089,0.88,46.996,0.01
+heteroscedastic + 20% outliers,439.359,17.996,20.546,3.151,0.872,110.12,0.0
