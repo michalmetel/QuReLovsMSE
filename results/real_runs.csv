@@ -1,0 +1,13 @@
+dataset,family,nMSE: MSE / quantile,MAE ratio quantile/MSE,coverage MSE,coverage quantile,rel. width MSE,rel. width quantile
+california,linear,0.403 / 0.997,0.964,0.799,0.799,1.409,1.431
+california,lightgbm,0.169 / 0.193,1.016,0.805,0.753,0.854,0.861
+california,forest,0.228 / 0.235,0.964,0.806,0.868,0.995,1.136
+concrete,linear,0.41 / 0.431,0.981,0.783,0.766,1.594,1.571
+concrete,lightgbm,0.081 / 0.097,1.097,0.85,0.667,0.738,0.653
+concrete,forest,0.219 / 0.231,1.01,0.814,0.877,1.18,1.427
+bike,linear,0.316 / 0.341,0.955,0.802,0.794,1.265,1.288
+bike,lightgbm,0.059 / 0.072,1.061,0.802,0.775,0.481,0.603
+bike,forest,0.096 / 0.099,0.975,0.822,0.857,0.669,0.716
+insurance,linear,0.251 / 0.334,0.821,0.795,0.792,1.157,0.757
+insurance,lightgbm,0.144 / 0.167,0.761,0.8,0.712,0.472,0.535
+insurance,forest,0.134 / 0.141,0.779,0.82,0.887,0.509,0.607
