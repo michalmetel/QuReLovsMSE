@@ -1,0 +1,191 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{hyperref}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Quantile Regression Losses vs.\ Mean Squared Error:\\
+Robustness, Heteroscedasticity and Prediction Intervals}
+
+\author{\IEEEauthorblockN{Maram Fourati}
+\IEEEauthorblockA{up202600891\\FEUP, University of Porto}
+\and
+\IEEEauthorblockN{Micha\l{} M\k{e}tel}
+\IEEEauthorblockA{up202602038\\FEUP, University of Porto}}
+
+\maketitle
+
+% DRAFT -- agree the final wording together
+\begin{abstract}
+Regression models trained with the mean squared error (MSE) return one number per input, the conditional mean,
+and give no measure of uncertainty. Training the same models with the pinball loss yields conditional quantiles
+instead: a median and, from the 0.1 and 0.9 quantiles, an 80\% prediction interval. We compare both losses for four
+model families (linear models, LightGBM, random forests and a PyTorch multilayer perceptron) on synthetic data with
+known quantiles and on four real datasets. With 5\% corrupted training targets the MSE models are already no better
+than predicting the mean, while the pinball-trained medians barely change. Quantile intervals adapt their width to
+the noise, which a constant-width interval around an MSE prediction cannot do, but flexible models produce
+intervals that are too narrow, and the upper quantile breaks down once outliers exceed $1-\tau$ of the data.
+\end{abstract}
+
+\section{Introduction}
+% [Maram] motivation, research questions (robustness, heteroscedasticity and skew, interval quality), contributions
+
+\section{Related work}
+% [Maram] quantile regression [1], quantile regression forests [2], conformalized quantile regression [3]
+
+\section{Methods}
+
+\subsection{Loss functions}
+For a target $y$ and a prediction $\hat{y}$, the mean squared error,
+$\mathrm{MSE} = \frac{1}{n}\sum_i (y_i - \hat{y}_i)^2$, is minimised by the conditional mean
+$\mathbb{E}[y \mid x]$. The pinball (quantile) loss for a level $\tau \in (0,1)$,
+\begin{equation}
+\rho_\tau(e) = \max\big(\tau e,\ (\tau - 1)e\big), \qquad e = y - \hat{y},
+\end{equation}
+weights under-predictions by $\tau$ and over-predictions by $1-\tau$; its minimiser is the conditional
+$\tau$-quantile $q_\tau(x)$ \cite{koenker1978}. For $\tau = 0.5$ it equals half the absolute error, so the model
+estimates the conditional median. We fit $\tau \in \{0.1, 0.5, 0.9\}$: the median is the point prediction and
+$[\hat{q}_{0.1}, \hat{q}_{0.9}]$ is an 80\% prediction interval. Because $\rho_\tau$ grows linearly, every
+observation pulls the fit with a bounded force, whereas under MSE the pull grows with the residual.
+
+\subsection{Model families}
+We compare four model families, each trained once with the squared error and once with the pinball loss:
+(i) \emph{linear regression}, ordinary least squares versus linear quantile regression \cite{koenker1978}, solved as
+a linear program without regularisation \cite{sklearn}; (ii) \emph{gradient-boosted trees} (LightGBM
+\cite{lightgbm}, 300 trees with 15 leaves) with the squared or the quantile objective; (iii) \emph{random forests}:
+an ordinary random forest versus a quantile regression forest (QRF) \cite{meinshausen2006}, which keeps all training
+targets in each leaf and reads the quantiles from their distribution; and (iv) a \emph{multilayer perceptron}
+(PyTorch \cite{pytorch}, two hidden layers of 64 ReLU units, Adam, early stopping on a 10\% validation split) with
+one output for MSE, or three outputs, one per $\tau$, trained jointly with the averaged pinball loss. The linear
+models and LightGBM fit a separate model for each $\tau$, while QRF and the MLP give all quantiles at once. For the
+MLP, inputs are standardised and clipped to $\pm 5$ standard deviations, and targets are centred by the median and
+scaled by the interquartile range, so that outliers in $y$ do not distort the scaling.
+
+\subsection{Evaluation}
+Point predictions (the mean for MSE models, the median for quantile models) are scored on the clean test set with
+MSE, MAE and the normalised MSE, $\mathrm{nMSE} = \mathrm{MSE}/\mathrm{Var}(y_{\mathrm{test}}) = 1 - R^2$, which is
+comparable across datasets: values below 1 beat a constant prediction of the mean. Quantile predictions are scored
+with the pinball loss for each $\tau$. For the interval $[\hat{q}_{0.1}, \hat{q}_{0.9}]$ we report the empirical
+coverage, i.e.\ the share of test targets inside it (nominal 0.80), its mean width relative to the standard
+deviation of $y$, and the crossing rate, i.e.\ the share of test points with $\hat{q}_{0.1} > \hat{q}_{0.9}$. On
+synthetic data we also report the pinball loss of the true quantiles, the lowest value any model can reach.
+
+\section{Experimental setup}
+\emph{Synthetic data.} $x \sim U(0, 10)$ and $y = f(x) + s(x)\,\varepsilon$ with $f(x) = 2x + 3\sin x$, in three
+noise settings: homoscedastic ($s = 2$, Gaussian $\varepsilon$), heteroscedastic ($s(x) = 0.2 + 0.6x$, Gaussian
+$\varepsilon$) and skewed ($s = 2$, $\varepsilon = E - 1$ with $E \sim \mathrm{Exp}(1)$). The noise has zero mean,
+so $\mathbb{E}[y \mid x] = f(x)$, and the true quantiles are known in closed form.
+
+\emph{Real data.} California Housing \cite{pace1997} (20,640 rows), Concrete Compressive Strength \cite{yeh1998}
+(1,030), Bike Sharing hourly \cite{fanaee2014} (17,379; the columns \emph{casual} and \emph{registered} are dropped
+because they sum to the target) and Medical Cost \cite{lantz2013} (1,338). Categorical features are one-hot encoded
+for the linear model and the MLP and kept as integers for the tree models.
+
+\emph{Protocol.} Each dataset is split 70/30 into training and test sets; the split is repeated with 5 seeds (3 in
+the outlier study) and results are averaged. For the MSE models, an 80\% interval is built as the prediction plus
+the 10th and 90th percentiles of 5-fold out-of-fold residuals, so it has the same width for every input.
+
+\emph{Outliers.} A fraction $p \in \{0, 5, 10, 20\}\%$ of the training targets is shifted upwards by 10--20
+standard deviations of $y$ (uniformly drawn); the test set is left clean.
+
+\section{Results}
+
+\subsection{Point accuracy and skew}
+% [Maram] real_comparison.csv: MSE models have lower nMSE; quantile medians lower MAE, most on Insurance
+% (MLP -32%, LightGBM -24%); MLP median best on Bike (nMSE 0.055); California linear median vs MLP (0.997 vs 0.205)
+
+\subsection{Prediction intervals}
+% [Maram] marginal coverage, coverage by hour on Bike Sharing (bike_coverage_by_hour.png),
+% real_coverage_width.png; LightGBM and MLP intervals too narrow (0.66-0.78), QRF too wide (0.86-0.89)
+
+\subsection{Robustness to outliers in the target}
+On the synthetic heteroscedastic data, corrupting 20\% of the training targets raised the test MSE of OLS from 17.4
+to 439, while the linear quantile median stayed at 17.7--18.0. Fig.~\ref{fig:outliers} repeats the experiment on
+the four real datasets for all model families (3 splits each). With only 5\% corrupted targets every MSE model
+already reaches $\mathrm{nMSE} \approx 1$, i.e.\ it is no better than predicting the mean, and at 20\% the median
+nMSE over datasets and families is 9.6. The pinball-trained medians stay at nMSE 0.18--0.23
+(Table~\ref{tab:outliers}). The effect appears in all four families, so it comes from the loss, not from the model:
+even flexible models such as LightGBM and the MLP break down under squared error. Among the medians, LightGBM is
+the most stable (Bike: 0.07 at every level), while QRF degrades more (Concrete: 0.24 $\to$ 0.48), because it reads
+the median directly from leaf values that contain the outliers instead of bounding their influence through the
+loss. The linear median on California is poor at every level ($\mathrm{nMSE} \approx 1.2$) because of extreme
+feature values, not outliers in $y$; the MLP, which clips its standardised inputs, does not have this problem
+(0.21).
+
+Robustness holds for the median but not for the upper quantile. Once the outlier share reaches $1 - \tau = 10\%$,
+$\hat{q}_{0.9}$ moves into the outliers: at 20\% the interval width grows from 0.74 to 14.7 standard deviations of
+$y$, while coverage rises from 0.78 to 0.87. Higher coverage here signals a useless interval, which is why coverage
+must always be read together with width.
+
+\begin{table}[t]
+\centering
+\caption{Outlier study: median over 4 datasets $\times$ 4 model families (each the mean of 3 splits), clean test
+sets.}
+\label{tab:outliers}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Training & nMSE & nMSE & Coverage & Width \\
+outliers & MSE model & median & & / std($y$) \\
+\midrule
+0\%  & 0.17 & 0.18 & 0.78 & 0.74 \\
+5\%  & 0.98 & 0.19 & 0.83 & 1.62 \\
+10\% & 2.83 & 0.19 & 0.88 & 6.77 \\
+20\% & 9.64 & 0.23 & 0.87 & 14.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{outliers_real.png}
+\caption{Test nMSE (log scale) versus the share of corrupted training targets. Solid lines: MSE models; dashed
+lines: pinball-trained medians. The dotted line marks $\mathrm{nMSE} = 1$, a constant prediction of the mean.}
+\label{fig:outliers}
+\end{figure*}
+
+\section{Discussion}
+% [Both] when to prefer each loss; cost of one model per quantile (linear, LightGBM) vs joint outputs (QRF, MLP);
+% loss decides WHAT is predicted, model flexibility decides HOW WELL; limits: one-sided outliers, no tuning, 3-5 splits
+
+\section{Conclusion}
+% [Both] 3-4 sentences
+
+\section*{CRediT authorship contribution statement}
+% PROPOSAL -- check with Maram
+\textbf{Maram Fourati:} Conceptualization, Methodology, Software (real-data loaders, tree models, experiment
+runner), Data curation, Formal analysis, Visualization, Writing -- original draft (introduction, related work,
+datasets, interval results), Writing -- review \& editing.
+\textbf{Micha\l{} M\k{e}tel:} Conceptualization, Methodology, Software (synthetic data generator, metrics, linear
+models, MLP, outlier experiments), Investigation, Visualization, Writing -- original draft (methods, experimental
+setup, outlier results), Writing -- review \& editing.
+Both authors contributed equally (50\%/50\%).
+
+\begin{thebibliography}{9}
+\bibitem{koenker1978} R.~Koenker and G.~Bassett, ``Regression quantiles,'' \emph{Econometrica}, vol.~46, no.~1,
+pp.~33--50, 1978.
+\bibitem{meinshausen2006} N.~Meinshausen, ``Quantile regression forests,'' \emph{J. Mach. Learn. Res.}, vol.~7,
+pp.~983--999, 2006.
+\bibitem{romano2019} Y.~Romano, E.~Patterson and E.~Cand\`es, ``Conformalized quantile regression,'' in
+\emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~32, 2019.
+\bibitem{lightgbm} G.~Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in
+\emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~30, 2017.
+\bibitem{pytorch} A.~Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning
+library,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~32, 2019.
+\bibitem{sklearn} F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn.
+Res.}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{pace1997} R.~K.~Pace and R.~Barry, ``Sparse spatial autoregressions,'' \emph{Statistics \& Probability
+Letters}, vol.~33, no.~3, pp.~291--297, 1997.
+\bibitem{yeh1998} I.-C.~Yeh, ``Modeling of strength of high-performance concrete using artificial neural
+networks,'' \emph{Cement and Concrete Research}, vol.~28, no.~12, pp.~1797--1808, 1998.
+\bibitem{fanaee2014} H.~Fanaee-T and J.~Gama, ``Event labeling combining ensemble detectors and background
+knowledge,'' \emph{Progress in Artificial Intelligence}, vol.~2, pp.~113--127, 2014.
+\bibitem{lantz2013} B.~Lantz, \emph{Machine Learning with R}. Birmingham, UK: Packt Publishing, 2013.
+\end{thebibliography}
+
+\end{document}
