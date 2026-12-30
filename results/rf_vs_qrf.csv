@@ -1,0 +1,5 @@
+dataset,MAE gain of QRF median %,coverage RF,coverage QRF,worst group RF,worst group QRF,nMSE at 20% outliers RF,nMSE at 20% outliers QRF
+california,3.5,0.803,0.868,0.696,0.853,10.056,0.324
+concrete,-1.0,0.795,0.877,0.651,0.83,10.792,0.476
+bike,2.5,0.804,0.857,0.458,0.793,9.775,0.221
+insurance,22.1,0.806,0.887,0.678,0.859,9.496,0.17

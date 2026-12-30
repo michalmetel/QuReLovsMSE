@@ -1,0 +1,9 @@
+dataset,model,best setting,best val pinball,default val pinball,gain of best vs default %
+bike,forest,{'min_samples_leaf': 5},0.0502,0.0667,24.8
+bike,lightgbm,"{'num_leaves': 31, 'min_child_samples': 50}",0.0471,0.0521,9.6
+california,forest,{'min_samples_leaf': 5},0.0966,0.1061,8.9
+california,lightgbm,"{'num_leaves': 31, 'min_child_samples': 50}",0.0919,0.0945,2.8
+concrete,forest,{'min_samples_leaf': 5},0.0789,0.115,31.4
+concrete,lightgbm,"{'num_leaves': 31, 'min_child_samples': 20}",0.0621,0.0743,16.5
+insurance,forest,{'min_samples_leaf': 5},0.0747,0.0795,6.1
+insurance,lightgbm,"{'num_leaves': 31, 'min_child_samples': 20}",0.0745,0.0776,4.0

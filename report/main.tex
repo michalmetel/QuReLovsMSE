@@ -34,10 +34,45 @@ intervals that are too narrow, and the upper quantile breaks down once outliers 
 \end{abstract}
 
 \section{Introduction}
-% [Maram] motivation, research questions (robustness, heteroscedasticity and skew, interval quality), contributions
+Most regression models are trained by minimising the mean squared error (MSE). The result is an estimate of the
+conditional mean $\mathbb{E}[y \mid x]$: one number per input, with no statement about how far the true value may
+lie from it. Two properties of real data make this a poor summary. First, noise is often \emph{heteroscedastic}: the
+spread of $y$ changes with $x$, so a prediction is reliable for some inputs and not for others. Second, targets are
+often \emph{skewed} or contain \emph{outliers}, which pull a mean, but not a median, far from the typical value.
+In our data, the hourly number of bike rentals varies about 65 times more at the evening rush hour than at night,
+and medical charges have a mean 41\% above their median because a minority of smokers pays several times more.
+
+Quantile regression replaces the squared error with the pinball loss, whose minimiser is a chosen conditional
+quantile \cite{koenker1978}. Training for $\tau = 0.1, 0.5, 0.9$ gives a median and an 80\% prediction interval
+whose width can follow the noise. We compare the two losses while holding the model fixed, for four model families,
+and ask three questions: (Q1)~how robust is each loss when part of the training targets are outliers;
+(Q2)~what does a single mean hide on heteroscedastic and skewed data; and (Q3)~how good are the resulting intervals,
+measured by coverage against the nominal 80\%, by width, and by coverage within groups of inputs. Our contributions
+are a controlled comparison on synthetic data with known quantiles and on four public datasets, a study of
+interval calibration with conformalized quantile regression \cite{romano2019}, and an open pipeline that runs every
+family with both losses under the same splits.
 
 \section{Related work}
-% [Maram] quantile regression [1], quantile regression forests [2], conformalized quantile regression [3]
+Koenker and Bassett \cite{koenker1978} introduced regression quantiles: linear models fitted by minimising an
+asymmetrically weighted sum of absolute errors, which can be solved as a linear program. They showed that these
+estimators generalise the median to any quantile and can be more efficient than least squares when the errors are
+not Gaussian, which is why
+quantile regression is a standard tool for skewed and heavy-tailed data. For non-linear models, the same loss can be
+plugged into any gradient-based learner; gradient-boosting libraries such as LightGBM \cite{lightgbm} offer it as a
+built-in objective, and neural networks can output several quantiles at once.
+
+Meinshausen \cite{meinshausen2006} took another route with quantile regression forests (QRF). The trees are grown as
+in an ordinary random forest, but each leaf keeps all training targets that fall into it, so the forest estimates the
+whole conditional distribution and any quantile can be read from it without a dedicated loss. QRF is consistent under
+mild conditions and its quantiles never cross, which makes it a natural quantile-native baseline.
+
+Neither approach guarantees the coverage of its intervals in finite samples: a flexible model can overfit the
+quantiles and return intervals that are too narrow. Romano et al.\ \cite{romano2019} proposed conformalized quantile
+regression (CQR), which fits the quantile models on one part of the data and uses a held-out calibration set to shift
+both interval ends by the same amount. The resulting interval has at least the nominal coverage on average for any
+model, while keeping the adaptive width of the quantile model; they report narrower intervals than conformal methods
+built on the mean. We use CQR to separate two effects: the shape of the interval, which comes from the loss, and its
+calibration, which conformal methods can fix for either loss.
 
 \section{Methods}
 
@@ -97,12 +132,120 @@ standard deviations of $y$ (uniformly drawn); the test set is left clean.
 \section{Results}
 
 \subsection{Point accuracy and skew}
-% [Maram] real_comparison.csv: MSE models have lower nMSE; quantile medians lower MAE, most on Insurance
-% (MLP -32%, LightGBM -24%); MLP median best on Bike (nMSE 0.055); California linear median vs MLP (0.997 vs 0.205)
+Table~\ref{tab:point} lists the clean-data results on the real datasets. Each loss wins on the metric it optimises.
+The MSE model has the lower nMSE in 13 of the 16 dataset $\times$ family pairs; the three exceptions are MLP medians,
+which are marginally better (e.g.\ Bike: 0.055 vs 0.057, the best result on that dataset). The pinball-trained median
+has the lower MAE in 11 of 16 pairs. The gain depends on the skew of the target: on Medical Cost, the most skewed
+dataset (skewness 1.5), the median reduces the MAE by 18--32\% in every family (MLP $-32$\%, LightGBM $-24$\%),
+whereas on the nearly symmetric Concrete data it helps only the linear model. LightGBM's median is slightly worse in
+MAE than its mean model on three datasets, a sign that our fixed tree settings fit the median less well than the mean.
+The model matters more than the loss for accuracy: on Bike, the nMSE drops from 0.32 (linear) to about 0.06 (LightGBM,
+MLP) with either loss. One case breaks this pattern: the linear median on California (nMSE 0.997 vs 0.403 for OLS) is
+ruined by a few districts with extreme feature values (an average occupancy of 1,243 people per household): the
+pinball loss bounds the influence of extreme targets, not of extreme inputs. The MLP, which clips its standardised
+inputs, reaches 0.205 on the same data.
+
+\begin{table}[t]
+\centering
+\caption{Clean real data, mean of 5 splits. nMSE of the MSE model / of the quantile median, and MAE of the median
+relative to the MSE model ($<1$: the median is better).}
+\label{tab:point}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Linear & LightGBM & Forest & MLP \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{nMSE: MSE model / median}} \\
+California & 0.40 / 1.00 & 0.17 / 0.19 & 0.23 / 0.24 & 0.21 / 0.21 \\
+Concrete   & 0.41 / 0.43 & 0.08 / 0.10 & 0.22 / 0.23 & 0.11 / 0.13 \\
+Bike       & 0.32 / 0.34 & 0.06 / 0.07 & 0.10 / 0.10 & 0.06 / 0.06 \\
+Insurance  & 0.25 / 0.33 & 0.14 / 0.17 & 0.13 / 0.14 & 0.16 / 0.16 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{MAE ratio: median / MSE model}} \\
+California & 0.96 & 1.02 & 0.96 & 0.95 \\
+Concrete   & 0.98 & 1.10 & 1.01 & 1.06 \\
+Bike       & 0.96 & 1.06 & 0.98 & 0.93 \\
+Insurance  & 0.82 & 0.76 & 0.78 & 0.68 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Prediction intervals}
-% [Maram] marginal coverage, coverage by hour on Bike Sharing (bike_coverage_by_hour.png),
-% real_coverage_width.png; LightGBM and MLP intervals too narrow (0.66-0.78), QRF too wide (0.86-0.89)
+\emph{Marginal coverage.} On average over the test set, the constant-width interval around the MSE prediction
+covers 0.78--0.88 of the targets and the linear quantile interval 0.77--0.80, both close to the nominal 0.80. The
+flexible quantile models are miscalibrated in opposite directions: LightGBM (0.67--0.78) and the MLP (0.66--0.78)
+give intervals that are too narrow, because they fit the training quantiles too closely, while QRF (0.86--0.89) gives
+intervals that are too wide. On skewed data the quantile interval is also shorter: on Medical Cost the linear
+quantile interval reaches the coverage of OLS (0.79 vs 0.80) with a 35\% smaller width (0.76 vs 1.16 standard
+deviations of $y$), because it can be asymmetric around the median.
+
+\emph{Conditional coverage.} An 80\% average can hide large errors for groups of inputs. Fig.~\ref{fig:bike} shows
+the coverage per hour of day on Bike Sharing for LightGBM. The constant-width MSE interval covers almost every night
+hour, where rentals vary little, but only 49\% of the 5~p.m.\ rush hour; the quantile interval stays between 65\% and
+83\% in every hour. To measure this in general, we group the test points by hour (Bike), smoker status (Medical Cost)
+or quintiles of the main feature (median income, cement content) and report the lowest group coverage.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{bike_coverage_by_hour.png}
+\caption{Bike Sharing, LightGBM, seed 0: coverage of the 80\% interval in each hour of the day. Black: MSE
+prediction with a constant-width interval; blue: quantile (pinball) interval.}
+\label{fig:bike}
+\end{figure}
+
+\emph{QRF against an ordinary random forest.} To check what QRF adds, we compare it with a standard random
+forest grown with the same settings and seeds; the two differ only in how a leaf is summarised (the mean of its
+targets versus their empirical quantiles). On clean data the forest mean is marginally more accurate in nMSE
+(e.g.\ 0.228 vs 0.235 on California, 0.134 vs 0.141 on Medical Cost), while the QRF median has a 22\% lower MAE on
+Medical Cost. The ordinary forest can only offer a constant-width interval from its residuals; QRF's interval adapts
+to the input and covers the worst group far better (Bike worst hour 0.79 vs 0.46--0.47, Medical Cost 0.86 vs
+0.67--0.68), at the cost of over-covering on average (0.86--0.89 vs 0.81--0.82). Under 20\% corrupted targets the
+forest mean reaches nMSE 9.5--10.8, while the QRF median stays at 0.17--0.48 (Fig.~\ref{fig:rfqrf}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{rf_vs_qrf.png}
+\caption{QRF versus an ordinary random forest with identical trees. (a) Coverage of the 80\% interval on clean
+data: bars show the average, triangles the worst group (RF: split-conformal constant-width interval; QRF: raw
+quantiles). (b) MAE reduction of the QRF median relative to the RF mean. (c) Test nMSE versus the share of corrupted
+training targets.}
+\label{fig:rfqrf}
+\end{figure*}
+
+\emph{Calibration with CQR.} We split each training set 75/25, fit the models on the first part and calibrate on the
+second \cite{romano2019}; for the MSE models we use the same split-conformal scheme with absolute residuals, which
+also yields a constant-width interval. Table~\ref{tab:cqr} summarises the 16 dataset $\times$ family pairs. CQR
+fixes marginal coverage for every family: all pairs lie between 0.78 and 0.82, compared with 0.66--0.89 before.
+Marginal coverage therefore cannot tell the two losses apart once both are calibrated; conditional coverage can.
+The median worst-group coverage is 0.73 for CQR and 0.67 for the conformal MSE interval, and the gap between the
+best- and worst-covered group halves (0.22 $\to$ 0.12). The difference is largest where the noise depends on the
+input: on Bike the constant interval covers only 31--52\% of the points in the worst hour (51--72\% with CQR), and
+on Medical Cost the linear models give 0.33 vs 0.77 in the worse of the two smoker groups. On Bike the CQR interval
+of LightGBM is 14 rentals wide at 4~a.m.\ and 284 at 8~a.m., while the conformal MSE interval is 88 at every hour.
+
+Calibration has a price. CQR widens the too-narrow intervals of LightGBM and the MLP (median width 0.74 $\to$ 0.87
+standard deviations of $y$) and narrows those of QRF. Because it shifts both ends by the same amount everywhere, this
+narrowing hurts the hardest groups: for QRF on Bike the worst-hour coverage falls from 0.79 to 0.51. A light tuning
+check (validation pinball loss, seed 0) also showed that more flexible trees than our fixed settings would lower the
+pinball loss by 3--17\% (LightGBM) and 6--31\% (QRF); we kept identical settings for both losses in all experiments.
+
+\begin{table}[t]
+\centering
+\caption{80\% intervals on clean real data: median [min, max] over 4 datasets $\times$ 4 families, each the mean of
+5 splits. Worst group: lowest coverage among hours, smoker groups or feature quintiles.}
+\label{tab:cqr}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Interval & Coverage & Width / std($y$) & Worst group \\
+\midrule
+MSE, OOF residuals & 0.81 [0.78, 0.88] & 0.91 & 0.68 [0.34, 0.78] \\
+MSE, conformal     & 0.80 [0.80, 0.82] & 0.86 & 0.67 [0.31, 0.78] \\
+Quantile, raw      & 0.78 [0.66, 0.89] & 0.74 & 0.71 [0.56, 0.86] \\
+Quantile, CQR      & 0.80 [0.78, 0.82] & 0.87 & 0.73 [0.51, 0.78] \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Robustness to outliers in the target}
 On the synthetic heteroscedastic data, corrupting 20\% of the training targets raised the test MSE of OLS from 17.4
@@ -150,14 +293,35 @@ lines: pinball-trained medians. The dotted line marks $\mathrm{nMSE} = 1$, a con
 \end{figure*}
 
 \section{Discussion}
-% [Both] when to prefer each loss; cost of one model per quantile (linear, LightGBM) vs joint outputs (QRF, MLP);
-% loss decides WHAT is predicted, model flexibility decides HOW WELL; limits: one-sided outliers, no tuning, 3-5 splits
+The results separate two choices that are often mixed up. The loss decides \emph{what} a model predicts: the mean,
+the median or another quantile. The model family decides \emph{how well} it does so: switching from a linear model
+to LightGBM or the MLP reduced the error far more than switching the loss. When the goal is the smallest squared
+error on clean data, MSE remains the right choice. The pinball loss is preferable in three situations: when the
+training targets may contain gross errors, where a single 5\% contamination made every MSE model useless; when the
+target is skewed and a typical value matters more than the average, as for medical charges; and when an uncertainty
+estimate is needed for each input, because only quantile models produce intervals whose width follows the noise.
+
+The quantile approach has costs. Linear quantile regression and LightGBM fit one model per $\tau$, which triples the
+training time and can produce crossing quantiles. In our runs crossing affected at most 3.7\% of the test points
+in any split (LightGBM on Medical Cost) and 0.7\% for the jointly trained MLP, and it never occurs for QRF. Raw
+quantile intervals are not calibrated, and the error goes in opposite directions for different families, so a
+conformal step such as CQR should be part of any deployment. Robustness also has limits: the pinball loss protects
+the median against outliers in $y$, but not the upper quantile once more than $1-\tau$ of the targets are corrupted,
+and not against extreme values of $x$, which broke the linear median on California.
+
+Our study has limitations. The outliers are injected in one direction only, all tree settings were fixed rather than
+tuned per dataset, the grouping for conditional coverage uses one hand-chosen feature per dataset, and results are
+averaged over 3--5 splits, so small differences (e.g.\ in nMSE between losses for the MLP) are within the noise.
 
 \section{Conclusion}
-% [Both] 3-4 sentences
+Training the same models with the pinball loss instead of MSE trades a small loss in squared error on clean data
+for strong robustness of the median to corrupted targets, better typical-value predictions on skewed data and
+prediction intervals that adapt to the noise. After conformal calibration both losses reach the nominal 80\%
+coverage on average, but only the quantile intervals keep it close to 80\% across groups of inputs. Quantile losses
+are therefore the better default whenever uncertainty, skew or data quality matter, provided that the intervals are
+calibrated.
 
 \section*{CRediT authorship contribution statement}
-% PROPOSAL -- check with Maram
 \textbf{Maram Fourati:} Conceptualization, Methodology, Software (real-data loaders, tree models, experiment
 runner), Data curation, Formal analysis, Visualization, Writing -- original draft (introduction, related work,
 datasets, interval results), Writing -- review \& editing.

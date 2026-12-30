@@ -30,8 +30,10 @@ Run them in this order. Each later notebook loads the earlier ones with `%run`.
 | `07_experiment_runner` | All model families × losses × real datasets, 5 splits | `results/real_runs.csv`, `results/real_summary.csv`, `results/real_comparison.csv`, `figures/real_coverage_width.png`, `figures/bike_coverage_by_hour.png` |
 | `08_mlp` | PyTorch MLP trained with MSE or pinball loss (sklearn-style wrapper `TorchMLP`) | |
 | `09_outliers_real` | Outlier experiment (0/5/10/20% corrupted training targets) on real datasets, all families, 3 splits | `results/outliers_real.csv`, `results/outliers_real_summary.csv`, `figures/outliers_real.png` |
+| `10_intervals_cqr` | Light tuning of LightGBM / QRF, conditional (per-group) coverage, conformalized quantile regression vs split-conformal MSE intervals, 5 splits | `results/tuning*.csv`, `results/cqr_*.csv`, `figures/cqr_coverage.png`, `figures/bike_cqr_by_hour.png` |
+| `11_rf_vs_qrf` | QRF vs an ordinary random forest with identical trees (reads saved results, runs in seconds) | `results/rf_vs_qrf.csv`, `figures/rf_vs_qrf.png` |
 
-`07_experiment_runner` takes about 5 minutes and `09_outliers_real` about 10 minutes on a laptop CPU.
+`07_experiment_runner` takes about 5 minutes and `09_outliers_real` about 10 minutes and `10_intervals_cqr` about 25 minutes on a laptop CPU.
 
 ## Report
 
