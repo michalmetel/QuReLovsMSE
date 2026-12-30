@@ -1,7 +1,7 @@
 ,coverage,coverage,coverage,rel. width,rel. width,rel. width,worst-group coverage,worst-group coverage,worst-group coverage,group coverage spread,group coverage spread,group coverage spread
 ,median,min,max,median,min,max,median,min,max,median,min,max
 method,,,,,,,,,,,,
-"MSE, OOF",0.806,0.783,0.876,0.906,0.472,1.594,0.677,0.335,0.783,0.206,0.043,0.652
+"MSE, OOF",0.806,0.783,0.877,0.906,0.472,1.594,0.677,0.335,0.783,0.206,0.043,0.652
 "MSE, conformal",0.802,0.795,0.819,0.863,0.477,1.674,0.665,0.311,0.782,0.217,0.098,0.678
-"quantile, raw",0.78,0.661,0.887,0.736,0.367,1.571,0.713,0.558,0.859,0.094,0.026,0.184
-"quantile, CQR",0.8,0.784,0.817,0.871,0.421,1.634,0.734,0.513,0.784,0.115,0.027,0.392
+"quantile, raw",0.776,0.663,0.887,0.736,0.373,1.571,0.709,0.56,0.859,0.094,0.026,0.181
+"quantile, CQR",0.8,0.784,0.817,0.874,0.43,1.634,0.734,0.513,0.784,0.115,0.027,0.392

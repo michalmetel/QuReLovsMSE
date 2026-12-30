@@ -5,18 +5,18 @@ california,lightgbm,"{'num_leaves': 15, 'min_child_samples': 20}",False,0.095831
 california,lightgbm,"{'num_leaves': 15, 'min_child_samples': 50}",True,0.09452975950649423
 california,lightgbm,"{'num_leaves': 31, 'min_child_samples': 20}",False,0.09277127462551442
 california,lightgbm,"{'num_leaves': 31, 'min_child_samples': 50}",False,0.09190529942826954
-california,forest,{'min_samples_leaf': 5},False,0.09662296332227961
-california,forest,{'min_samples_leaf': 10},False,0.10050504636018556
+california,forest,{'min_samples_leaf': 5},False,0.09659965287377427
+california,forest,{'min_samples_leaf': 10},False,0.10050521688691348
 california,forest,{'min_samples_leaf': 20},True,0.10610974923932616
 california,forest,{'min_samples_leaf': 50},False,0.11659774163542332
-concrete,lightgbm,"{'num_leaves': 7, 'min_child_samples': 20}",False,0.06996281362876663
+concrete,lightgbm,"{'num_leaves': 7, 'min_child_samples': 20}",False,0.06996281362876665
 concrete,lightgbm,"{'num_leaves': 7, 'min_child_samples': 50}",False,0.07461151506346643
 concrete,lightgbm,"{'num_leaves': 15, 'min_child_samples': 20}",False,0.06430026728834369
 concrete,lightgbm,"{'num_leaves': 15, 'min_child_samples': 50}",True,0.07434313678979095
 concrete,lightgbm,"{'num_leaves': 31, 'min_child_samples': 20}",False,0.062091586482608756
 concrete,lightgbm,"{'num_leaves': 31, 'min_child_samples': 50}",False,0.07434313678979095
-concrete,forest,{'min_samples_leaf': 5},False,0.07887983294026461
-concrete,forest,{'min_samples_leaf': 10},False,0.09409130731019205
+concrete,forest,{'min_samples_leaf': 5},False,0.07893026349764376
+concrete,forest,{'min_samples_leaf': 10},False,0.09408695495438152
 concrete,forest,{'min_samples_leaf': 20},True,0.11499401080172238
 concrete,forest,{'min_samples_leaf': 50},False,0.1504691363123666
 bike,lightgbm,"{'num_leaves': 7, 'min_child_samples': 20}",False,0.06999447189245563
@@ -32,9 +32,9 @@ bike,forest,{'min_samples_leaf': 50},False,0.08574102250947538
 insurance,lightgbm,"{'num_leaves': 7, 'min_child_samples': 20}",False,0.08002869538427959
 insurance,lightgbm,"{'num_leaves': 7, 'min_child_samples': 50}",False,0.08149067072335332
 insurance,lightgbm,"{'num_leaves': 15, 'min_child_samples': 20}",False,0.07690666000799716
-insurance,lightgbm,"{'num_leaves': 15, 'min_child_samples': 50}",True,0.07759625879543344
+insurance,lightgbm,"{'num_leaves': 15, 'min_child_samples': 50}",True,0.07759625879543343
 insurance,lightgbm,"{'num_leaves': 31, 'min_child_samples': 20}",False,0.07452293956504444
-insurance,lightgbm,"{'num_leaves': 31, 'min_child_samples': 50}",False,0.07759625879543344
+insurance,lightgbm,"{'num_leaves': 31, 'min_child_samples': 50}",False,0.07759625879543343
 insurance,forest,{'min_samples_leaf': 5},False,0.07466589057881598
 insurance,forest,{'min_samples_leaf': 10},False,0.07580197250747
 insurance,forest,{'min_samples_leaf': 20},True,0.07954403052446093
