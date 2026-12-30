@@ -10,7 +10,7 @@
 
 \begin{document}
 
-\title{Quantile Regression Losses vs.\ Mean Squared Error:\\
+\title{Quantile Regression Losses vs.\ MSE:\\
 Robustness, Heteroscedasticity and Prediction Intervals}
 
 \author{\IEEEauthorblockN{Maram Fourati}
@@ -21,16 +21,17 @@ Robustness, Heteroscedasticity and Prediction Intervals}
 
 \maketitle
 
-% DRAFT -- agree the final wording together
 \begin{abstract}
 Regression models trained with the mean squared error (MSE) return one number per input, the conditional mean,
-and give no measure of uncertainty. Training the same models with the pinball loss yields conditional quantiles
-instead: a median and, from the 0.1 and 0.9 quantiles, an 80\% prediction interval. We compare both losses for four
-model families (linear models, LightGBM, random forests and a PyTorch multilayer perceptron) on synthetic data with
-known quantiles and on four real datasets. With 5\% corrupted training targets the MSE models are already no better
-than predicting the mean, while the pinball-trained medians barely change. Quantile intervals adapt their width to
-the noise, which a constant-width interval around an MSE prediction cannot do, but flexible models produce
-intervals that are too narrow, and the upper quantile breaks down once outliers exceed $1-\tau$ of the data.
+and no measure of uncertainty. Training the same models with the pinball loss yields conditional quantiles instead:
+a median and, from the 0.1 and 0.9 quantiles, an 80\% prediction interval. We compare both losses for four model
+families (linear models, LightGBM, random forests and a PyTorch multilayer perceptron) on synthetic data with known
+quantiles and on four real datasets. With 5\% corrupted training targets the MSE models are already no better than
+predicting the mean, while the pinball-trained medians barely change, and on skewed medical charges the median
+lowers the MAE by 18--32\%. Raw quantile intervals are miscalibrated, too narrow for flexible models and too wide
+for quantile forests; after conformalized quantile regression both losses reach the nominal 80\% coverage on
+average, but only the quantile intervals keep it across groups of inputs (worst-group coverage 0.73 vs 0.67). The
+upper quantile, however, breaks down once outliers exceed $1-\tau$ of the data.
 \end{abstract}
 
 \section{Introduction}
@@ -39,7 +40,7 @@ conditional mean $\mathbb{E}[y \mid x]$: one number per input, with no statement
 lie from it. Two properties of real data make this a poor summary. First, noise is often \emph{heteroscedastic}: the
 spread of $y$ changes with $x$, so a prediction is reliable for some inputs and not for others. Second, targets are
 often \emph{skewed} or contain \emph{outliers}, which pull a mean, but not a median, far from the typical value.
-In our data, the hourly number of bike rentals varies about 65 times more at the evening rush hour than at night,
+In our data, the 10--90\% band of hourly bike rentals is about 65 times wider at the evening rush hour than at night,
 and medical charges have a mean 41\% above their median because a minority of smokers pays several times more.
 
 Quantile regression replaces the squared error with the pinball loss, whose minimiser is a chosen conditional
@@ -49,7 +50,7 @@ and ask three questions: (Q1)~how robust is each loss when part of the training 
 (Q2)~what does a single mean hide on heteroscedastic and skewed data; and (Q3)~how good are the resulting intervals,
 measured by coverage against the nominal 80\%, by width, and by coverage within groups of inputs. Our contributions
 are a controlled comparison on synthetic data with known quantiles and on four public datasets, a study of
-interval calibration with conformalized quantile regression \cite{romano2019}, and an open pipeline that runs every
+interval calibration with conformalized quantile regression \cite{romano2019}, and a reproducible pipeline that runs every
 family with both losses under the same splits.
 
 \section{Related work}
@@ -110,6 +111,9 @@ with the pinball loss for each $\tau$. For the interval $[\hat{q}_{0.1}, \hat{q}
 coverage, i.e.\ the share of test targets inside it (nominal 0.80), its mean width relative to the standard
 deviation of $y$, and the crossing rate, i.e.\ the share of test points with $\hat{q}_{0.1} > \hat{q}_{0.9}$. On
 synthetic data we also report the pinball loss of the true quantiles, the lowest value any model can reach.
+Because an average can hide errors for groups of inputs, we also report the worst-group coverage: the lowest
+coverage among the hours of the day (Bike), the two smoker groups (Medical Cost) or the quintiles of the main
+feature (California, Concrete).
 
 \section{Experimental setup}
 \emph{Synthetic data.} $x \sim U(0, 10)$ and $y = f(x) + s(x)\,\varepsilon$ with $f(x) = 2x + 3\sin x$, in three
@@ -132,6 +136,9 @@ standard deviations of $y$ (uniformly drawn); the test set is left clean.
 \section{Results}
 
 \subsection{Point accuracy and skew}
+On the synthetic heteroscedastic data, where the true quantiles are known, the linear quantile models stay
+18--24\% above the lowest achievable pinball loss because a straight line cannot follow the $\sin x$ term, while
+the MLP comes within 2\% of it (one split).
 Table~\ref{tab:point} lists the clean-data results on the real datasets. Each loss wins on the metric it optimises.
 The MSE model has the lower nMSE in 13 of the 16 dataset $\times$ family pairs; the three exceptions are MLP medians,
 which are marginally better (e.g.\ Bike: 0.055 vs 0.057, the best result on that dataset). The pinball-trained median
@@ -235,7 +242,7 @@ pinball loss by 3--17\% (LightGBM) and 6--31\% (QRF); we kept identical settings
 5 splits. Worst group: lowest coverage among hours, smoker groups or feature quintiles.}
 \label{tab:cqr}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lccc@{}}
 \toprule
 Interval & Coverage & Width / std($y$) & Worst group \\
 \midrule
@@ -244,7 +251,7 @@ MSE, conformal     & 0.80 [0.80, 0.82] & 0.86 & 0.67 [0.31, 0.78] \\
 Quantile, raw      & 0.78 [0.66, 0.89] & 0.74 & 0.71 [0.56, 0.86] \\
 Quantile, CQR      & 0.80 [0.78, 0.82] & 0.87 & 0.73 [0.51, 0.78] \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \subsection{Robustness to outliers in the target}
@@ -284,13 +291,13 @@ outliers & MSE model & median & & / std($y$) \\
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{outliers_real.png}
+\includegraphics[width=\columnwidth]{outliers_real.png}
 \caption{Test nMSE (log scale) versus the share of corrupted training targets. Solid lines: MSE models; dashed
 lines: pinball-trained medians. The dotted line marks $\mathrm{nMSE} = 1$, a constant prediction of the mean.}
 \label{fig:outliers}
-\end{figure*}
+\end{figure}
 
 \section{Discussion}
 The results separate two choices that are often mixed up. The loss decides \emph{what} a model predicts: the mean,
@@ -323,12 +330,15 @@ calibrated.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Maram Fourati:} Conceptualization, Methodology, Software (real-data loaders, tree models, experiment
-runner), Data curation, Formal analysis, Visualization, Writing -- original draft (introduction, related work,
-datasets, interval results), Writing -- review \& editing.
-\textbf{Micha\l{} M\k{e}tel:} Conceptualization, Methodology, Software (synthetic data generator, metrics, linear
-models, MLP, outlier experiments), Investigation, Visualization, Writing -- original draft (methods, experimental
-setup, outlier results), Writing -- review \& editing.
-Both authors contributed equally (50\%/50\%).
+runner, interval study with conformalized quantile regression and conditional coverage, random forest versus QRF
+comparison, tuning check), Data curation, Formal analysis, Investigation, Visualization, Project administration,
+Writing -- original draft (introduction, related work, point-accuracy and interval results, discussion,
+conclusion), Writing -- review \& editing.
+\textbf{Micha\l{} M\k{e}tel:} Conceptualization, Methodology, Software (synthetic data generator, evaluation
+metrics, linear models, PyTorch MLP, outlier experiments on synthetic and real data), Investigation, Validation,
+Visualization, Writing -- original draft (methods, experimental setup, outlier results), Writing -- review \&
+editing.
+Contribution: Maram Fourati 60\%, Micha\l{} M\k{e}tel 40\%.
 
 \begin{thebibliography}{9}
 \bibitem{koenker1978} R.~Koenker and G.~Bassett, ``Regression quantiles,'' \emph{Econometrica}, vol.~46, no.~1,
