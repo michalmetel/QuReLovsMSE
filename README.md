@@ -1,7 +1,7 @@
 # QuReLovsMSE
 
 Quantile Regression Losses vs. MSE: Robustness, Heteroscedasticity and Prediction Intervals.
-Introduction to Machine Learning 2026/27, FEUP. Maram Fourati, Michał Mętel.
+Computer-Aided Diagnostics (DACO) 2026/27, FEUP. Maram Fourati, Michał Mętel.
 
 ## Setup
 
